@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # Backend FastAPI service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:///./career_guidance.db
+      - CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+    volumes:
+      - ./backend:/app
+      - backend_data:/app/data
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - career_guidance_network
+
+  # Frontend React service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+      - CHOKIDAR_USEPOLLING=true
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - career_guidance_network
+
+  # PostgreSQL database (optional, for production)
+  # postgres:
+  #   image: postgres:15
+  #   environment:
+  #     POSTGRES_DB: career_guidance
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: password123
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - career_guidance_network
+
+volumes:
+  backend_data:
+  # postgres_data:
+
+networks:
+  career_guidance_network:
+    driver: bridge
